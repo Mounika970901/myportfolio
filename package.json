@@ -1,0 +1,20 @@
+{
+  "name": "peethani-mounika-portfolio",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Full-stack editorial personal portfolio with secure Admin CMS, Cloudinary media management, GitHub project importer, and real-time Socket.IO sync.",
+  "scripts": {
+    "install:all": "npm --prefix server install && npm --prefix client install",
+    "dev:server": "npm --prefix server run dev",
+    "dev:client": "npm --prefix client run dev",
+    "dev": "concurrently -n server,client -c yellow,cyan \"npm run dev:server\" \"npm run dev:client\"",
+    "build": "npm --prefix client run build",
+    "start": "npm --prefix server start",
+    "seed": "npm --prefix server run seed",
+    "test:server": "npm --prefix server test"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2"
+  }
+}
+
