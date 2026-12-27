@@ -69,6 +69,9 @@ let activeApiLimiter = makeLimiter({
 });
 
 export function initRateLimiters() {
+  // Memory fallback limiters are already instantiated at module load;
+  // only rebuild when a shared Redis client is connected.
+  if (!getRedisClient()) return;
   activeLoginLimiter = makeLimiter({
     prefix: 'admin-login',
     windowMs: env.loginRateLimitWindowMs,

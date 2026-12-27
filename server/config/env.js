@@ -8,17 +8,27 @@ const __dirname = path.dirname(__filename);
 dotenv.config({ path: path.resolve(__dirname, '../.env') });
 
 const isProd = process.env.NODE_ENV === 'production';
+const isVercel = Boolean(process.env.VERCEL);
 
 function parseOrigins() {
+  const vercelOrigins = [
+    process.env.VERCEL_URL && `https://${process.env.VERCEL_URL}`,
+    process.env.VERCEL_BRANCH_URL && `https://${process.env.VERCEL_BRANCH_URL}`,
+    process.env.VERCEL_PROJECT_PRODUCTION_URL && `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`,
+  ].filter(Boolean);
+
   const raw = [
     process.env.CLIENT_URL || 'http://localhost:5173',
+    ...vercelOrigins,
     ...(process.env.ALLOWED_ORIGINS ? process.env.ALLOWED_ORIGINS.split(',') : []),
   ];
   return [...new Set(raw.map((s) => s.trim().replace(/\/+$/, '')).filter(Boolean))];
 }
 
 function parseSameSite() {
-  const val = (process.env.COOKIE_SAMESITE || (isProd ? 'none' : 'lax')).toLowerCase();
+  // Vercel Services serve client and server on one domain, so "lax" works cleanly for cookies
+  const fallback = isVercel ? 'lax' : isProd ? 'none' : 'lax';
+  const val = (process.env.COOKIE_SAMESITE || fallback).toLowerCase();
   if (val === 'strict' || val === 'lax' || val === 'none') return val;
   return 'lax';
 }
@@ -26,6 +36,7 @@ function parseSameSite() {
 export const env = {
   nodeEnv: process.env.NODE_ENV || 'development',
   isProd,
+  isVercel,
   port: Number(process.env.PORT) || 5000,
   clientUrl: (process.env.CLIENT_URL || 'http://localhost:5173').replace(/\/+$/, ''),
   allowedOrigins: parseOrigins(),
@@ -48,7 +59,7 @@ export const env = {
   resendApiKey: process.env.RESEND_API_KEY || '',
   resendFromEmail: process.env.RESEND_FROM_EMAIL || 'onboarding@resend.dev',
   contactToEmail: (process.env.CONTACT_TO_EMAIL || 'mounika120613@gmail.com').trim(),
-  trustProxy: Number(process.env.TRUST_PROXY) || 0,
+  trustProxy: process.env.TRUST_PROXY !== undefined ? Number(process.env.TRUST_PROXY) || 0 : isVercel ? 1 : 0,
   loginRateLimitMax: Number(process.env.LOGIN_RATE_LIMIT_MAX) || 5,
   loginRateLimitWindowMs: Number(process.env.LOGIN_RATE_LIMIT_WINDOW_MS) || 15 * 60 * 1000,
   contactRateLimitMax: Number(process.env.CONTACT_RATE_LIMIT_MAX) || 8,

@@ -89,6 +89,10 @@ export function PortfolioProvider({ children }) {
       setRealtimeStatus('offline');
       return undefined;
     }
+    if (!socket) {
+      setRealtimeStatus('offline');
+      return undefined;
+    }
 
     const handleConnect = () => {
       setRealtimeStatus('live');

@@ -1,4 +1,5 @@
 import http from 'node:http';
+import { pathToFileURL } from 'node:url';
 import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
@@ -14,7 +15,24 @@ import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
 import publicRoutes from './routes/publicRoutes.js';
 import adminRoutes from './routes/adminRoutes.js';
 
-export function createApp() {
+let serverlessInitPromise = null;
+
+async function ensureServerlessReady() {
+  if (!serverlessInitPromise) {
+    serverlessInitPromise = (async () => {
+      validateRequiredEnv();
+      await connectDB();
+      await connectRedis();
+      initRateLimiters();
+    })().catch((err) => {
+      serverlessInitPromise = null;
+      throw err;
+    });
+  }
+  await serverlessInitPromise;
+}
+
+export function createApp({ autoConnect = false } = {}) {
   const app = express();
 
   if (env.trustProxy > 0) {
@@ -52,6 +70,17 @@ export function createApp() {
   app.use(cookieParser());
   app.use(sanitizeBody);
   app.use(ensureCsrfToken);
+  if (autoConnect) {
+    app.use('/api', async (_req, _res, next) => {
+      try {
+        await ensureServerlessReady();
+        next();
+      } catch (err) {
+        next(err);
+      }
+    });
+  }
+
   app.use('/api', generalApiLimiter);
   app.use('/api', verifyCsrf);
 
@@ -72,14 +101,18 @@ export function createApp() {
   return app;
 }
 
+// Export Express app for Vercel's Express runtime (zero side effects on import)
+const app = createApp({ autoConnect: env.isVercel });
+export default app;
+
 async function startServer() {
   validateRequiredEnv();
   await connectDB();
   await connectRedis();
   initRateLimiters();
 
-  const app = createApp();
-  const httpServer = http.createServer(app);
+  const localApp = createApp();
+  const httpServer = http.createServer(localApp);
   initSocket(httpServer);
 
   httpServer.listen(env.port, () => {
@@ -101,10 +134,9 @@ async function startServer() {
   process.on('SIGTERM', () => shutdown('SIGTERM'));
 }
 
-// Only auto-start when executed directly (allows importing createApp in tests)
+// Only auto-start when executed directly (allows importing createApp in tests and default export on Vercel)
 const isMainModule =
-  process.argv[1] &&
-  import.meta.url.endsWith(process.argv[1].replace(/\\/g, '/').split('/').pop());
+  Boolean(process.argv[1]) && import.meta.url === pathToFileURL(process.argv[1]).href;
 
 if (isMainModule) {
   startServer().catch((err) => {

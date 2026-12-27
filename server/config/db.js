@@ -2,36 +2,54 @@ import mongoose from 'mongoose';
 import { env } from './env.js';
 
 let isConnected = false;
+let connectionPromise = null;
+let listenersAttached = false;
 
 export async function connectDB() {
   if (!env.mongodbUri) {
-    throw new Error('MONGODB_URI is not configured in server/.env.');
+    throw new Error('MONGODB_URI is not configured.');
   }
-  if (isConnected) return mongoose.connection;
+  if (isConnected && mongoose.connection.readyState === 1) {
+    return mongoose.connection;
+  }
+  if (connectionPromise) {
+    return connectionPromise;
+  }
 
   mongoose.set('strictQuery', true);
 
-  mongoose.connection.on('connected', () => {
-    isConnected = true;
-    console.log('[mongo] Connected to MongoDB');
-  });
+  if (!listenersAttached) {
+    listenersAttached = true;
+    mongoose.connection.on('connected', () => {
+      isConnected = true;
+      console.log('[mongo] Connected to MongoDB');
+    });
 
-  mongoose.connection.on('disconnected', () => {
-    isConnected = false;
-    console.warn('[mongo] Disconnected from MongoDB');
-  });
+    mongoose.connection.on('disconnected', () => {
+      isConnected = false;
+      console.warn('[mongo] Disconnected from MongoDB');
+    });
 
-  mongoose.connection.on('error', (err) => {
-    console.error('[mongo] Connection error:', err.message);
-  });
+    mongoose.connection.on('error', (err) => {
+      console.error('[mongo] Connection error:', err.message);
+    });
+  }
 
-  await mongoose.connect(env.mongodbUri, {
-    maxPoolSize: 10,
-    serverSelectionTimeoutMS: 10000,
-    socketTimeoutMS: 45000,
-  });
+  connectionPromise = mongoose
+    .connect(env.mongodbUri, {
+      maxPoolSize: 10,
+      serverSelectionTimeoutMS: 10000,
+      socketTimeoutMS: 45000,
+    })
+    .then((conn) => {
+      isConnected = true;
+      return conn.connection;
+    })
+    .finally(() => {
+      connectionPromise = null;
+    });
 
-  return mongoose.connection;
+  return connectionPromise;
 }
 
 export async function disconnectDB() {
