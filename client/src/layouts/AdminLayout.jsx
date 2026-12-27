@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
   LayoutDashboard,
   FolderKanban,
@@ -9,6 +9,7 @@ import {
   Image as ImageIcon,
   Mail,
   Settings,
+  Link2,
   LogOut,
   ExternalLink,
   Menu,
@@ -28,6 +29,7 @@ const ADMIN_LINKS = [
   { to: '/admin/certifications', label: 'Certifications', icon: Award },
   { to: '/admin/media', label: 'Media Library', icon: ImageIcon },
   { to: '/admin/messages', label: 'Messages', icon: Mail },
+  { to: '/admin/settings?tab=social', label: 'Social Links', icon: Link2 },
   { to: '/admin/settings', label: 'Theme & Settings', icon: Settings },
 ];
 
@@ -35,8 +37,21 @@ export function AdminLayout() {
   const { admin, logout } = useAuth();
   const { isDark, toggleTheme } = useTheme();
   const navigate = useNavigate();
+  const location = useLocation();
   const toast = useToast();
   const [sidebarOpen, setSidebarOpen] = useState(false);
+
+  const isLinkActive = (to) => {
+    const params = new URLSearchParams(location.search);
+    const activeTab = params.get('tab');
+    if (to === '/admin/settings?tab=social') {
+      return location.pathname === '/admin/settings' && activeTab === 'social';
+    }
+    if (to === '/admin/settings') {
+      return location.pathname === '/admin/settings' && activeTab !== 'social';
+    }
+    return location.pathname === to || location.pathname.startsWith(`${to}/`);
+  };
 
   const handleLogout = async () => {
     await logout();
@@ -70,23 +85,24 @@ export function AdminLayout() {
         </div>
 
         <nav className="mt-4 flex flex-col gap-0.5 px-3" aria-label="Admin navigation">
-          {ADMIN_LINKS.map(({ to, label, icon: Icon }) => (
-            <NavLink
-              key={to}
-              to={to}
-              onClick={() => setSidebarOpen(false)}
-              className={({ isActive }) =>
-                `flex items-center gap-3 border-l-2 px-3 py-2.5 text-sm transition-colors ${
+          {ADMIN_LINKS.map(({ to, label, icon: Icon }) => {
+            const isActive = isLinkActive(to);
+            return (
+              <Link
+                key={to}
+                to={to}
+                onClick={() => setSidebarOpen(false)}
+                className={`flex items-center gap-3 border-l-2 px-3 py-2.5 text-sm transition-colors ${
                   isActive
                     ? 'border-[var(--accent)] bg-[var(--accent-soft)] font-medium text-[var(--text-primary)]'
                     : 'border-transparent text-[var(--text-secondary)] hover:bg-[var(--bg-paper)] hover:text-[var(--text-primary)]'
-                }`
-              }
-            >
-              <Icon className="h-4 w-4 shrink-0" />
-              <span>{label}</span>
-            </NavLink>
-          ))}
+                }`}
+              >
+                <Icon className="h-4 w-4 shrink-0" />
+                <span>{label}</span>
+              </Link>
+            );
+          })}
         </nav>
       </div>
 

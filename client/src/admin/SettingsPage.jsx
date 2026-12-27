@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import {
   Save,
   Loader2,
@@ -117,12 +118,31 @@ function normalizeHexDraft(raw) {
 export function SettingsPage() {
   const toast = useToast();
   const { mode, setMode, syncThemeConfig } = useTheme();
+  const [searchParams, setSearchParams] = useSearchParams();
   const [form, setForm] = useState(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const [tab, setTab] = useState('theme');
+  const validTabIds = new Set(TABS.map((t) => t.id));
+  const paramTab = searchParams.get('tab');
+  const [tab, setTabState] = useState(validTabIds.has(paramTab) ? paramTab : 'theme');
   const [pickerMode, setPickerMode] = useState(null);
   const [uploadingField, setUploadingField] = useState(null);
+
+  const setTab = (nextTab) => {
+    setTabState(nextTab);
+    if (nextTab === 'theme') {
+      setSearchParams({}, { replace: true });
+    } else {
+      setSearchParams({ tab: nextTab }, { replace: true });
+    }
+  };
+
+  useEffect(() => {
+    const requested = searchParams.get('tab');
+    const resolved = validTabIds.has(requested) ? requested : 'theme';
+    setTabState(resolved);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchParams]);
 
   useDocumentMeta({ title: 'Theme & Settings — Studio CMS' });
 
