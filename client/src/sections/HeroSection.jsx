@@ -1,10 +1,11 @@
 import { useMemo, useRef } from 'react';
 import { motion, useMotionValue, useReducedMotion, useSpring, useTransform } from 'framer-motion';
-import { ArrowDownRight, Download, Github, Linkedin, MapPin, Mail, Terminal } from 'lucide-react';
+import { ArrowDownRight, Download, MapPin, Mail, Terminal } from 'lucide-react';
 import { usePortfolio } from '../context/PortfolioContext.jsx';
 import { useTheme } from '../context/ThemeContext.jsx';
 import { useToast } from '../context/ToastContext.jsx';
 import { getInitials, safeExternalUrl } from '../utils/formatters.js';
+import { getAllSocialLinks, renderSocialIcon } from '../utils/socialLinks.jsx';
 import {
   buildLanyardBackImage,
   buildLanyardFrontFallback,
@@ -175,8 +176,7 @@ export function HeroSection() {
   const ctaResume = copy.ctaResume || 'Download Resume';
   const ctaContact = copy.ctaContact || 'Contact Me';
 
-  const githubUrl = safeExternalUrl(settings?.githubUrl);
-  const linkedinUrl = safeExternalUrl(settings?.linkedinUrl);
+  const socialLinks = useMemo(() => getAllSocialLinks(settings), [settings]);
   const resumeUrl = safeExternalUrl(settings?.resumeFile?.url);
   const profileUrl = safeExternalUrl(settings?.profileImage?.url);
 
@@ -314,33 +314,24 @@ export function HeroSection() {
               </a>
             </motion.div>
 
-            {(githubUrl || linkedinUrl) && (
+            {socialLinks.length > 0 && (
               <motion.div
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 transition={{ duration: 0.65, delay: 0.5 }}
-                className="mt-8 flex items-center gap-6 border-t border-[var(--border-hairline)] pt-5"
+                className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3 border-t border-[var(--border-hairline)] pt-5"
               >
-                {githubUrl && (
+                {socialLinks.map((link) => (
                   <a
-                    href={githubUrl}
+                    key={link.url}
+                    href={link.url}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="editorial-link font-mono-meta text-xs uppercase tracking-[0.16em] text-[var(--text-secondary)] hover:text-[var(--accent)]"
                   >
-                    <Github className="h-4 w-4" /> GitHub
+                    {renderSocialIcon(link.label, link.url, 'h-4 w-4')} {link.label}
                   </a>
-                )}
-                {linkedinUrl && (
-                  <a
-                    href={linkedinUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="editorial-link font-mono-meta text-xs uppercase tracking-[0.16em] text-[var(--text-secondary)] hover:text-[var(--accent)]"
-                  >
-                    <Linkedin className="h-4 w-4" /> LinkedIn
-                  </a>
-                )}
+                ))}
               </motion.div>
             )}
           </div>

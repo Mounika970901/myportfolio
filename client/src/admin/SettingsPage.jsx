@@ -13,11 +13,15 @@ import {
   Image as ImageIcon,
   SlidersHorizontal,
   RotateCcw,
+  Link2,
+  ArrowUp,
+  ArrowDown,
 } from 'lucide-react';
 import { api, getApiErrorMessage } from '../services/api.js';
 import { useToast } from '../context/ToastContext.jsx';
 import { THEME_PRESETS, applyThemeTokens, getContrastInk, useTheme } from '../context/ThemeContext.jsx';
 import { MediaPickerModal } from '../components/MediaPickerModal.jsx';
+import { SOCIAL_PRESETS, normalizeSocialUrl, renderSocialIcon } from '../utils/socialLinks.jsx';
 import { useDocumentMeta } from '../hooks/useDocumentMeta.js';
 
 const TABS = [
@@ -25,6 +29,7 @@ const TABS = [
   { id: 'fonts', label: 'Typography', icon: Type },
   { id: 'copy', label: 'All Page Text', icon: AlignLeft },
   { id: 'identity', label: 'Identity & Contact', icon: User },
+  { id: 'social', label: 'Social Links', icon: Link2 },
   { id: 'assets', label: 'Resume & Portrait', icon: ImageIcon },
   { id: 'skills', label: 'Skills & Languages', icon: SlidersHorizontal },
 ];
@@ -414,6 +419,14 @@ export function SettingsPage() {
       const payload = {
         ...form,
         accentColor: form.themeConfig?.dark?.accent || form.accentColor,
+        githubUrl: normalizeSocialUrl(form.githubUrl),
+        linkedinUrl: normalizeSocialUrl(form.linkedinUrl),
+        socialLinks: (form.socialLinks || [])
+          .map((s) => ({
+            label: String(s?.label || '').trim(),
+            url: normalizeSocialUrl(s?.url || ''),
+          }))
+          .filter((s) => s.label && s.url),
       };
       const res = await api.put('/admin/settings', payload);
       const saved = res.data?.item;
@@ -462,6 +475,27 @@ export function SettingsPage() {
     const next = [...(form.languages || [])];
     next[idx] = { ...next[idx], [field]: value };
     setForm({ ...form, languages: next });
+  };
+
+  const addSocialLink = (presetLabel = '') => {
+    setForm((prev) => ({
+      ...prev,
+      socialLinks: [...(prev.socialLinks || []), { label: presetLabel, url: '' }],
+    }));
+  };
+
+  const updateSocialLink = (idx, field, value) => {
+    const next = [...(form.socialLinks || [])];
+    next[idx] = { ...next[idx], [field]: value };
+    setForm({ ...form, socialLinks: next });
+  };
+
+  const moveSocialLink = (idx, dir) => {
+    const next = [...(form.socialLinks || [])];
+    const target = idx + dir;
+    if (target < 0 || target >= next.length) return;
+    [next[idx], next[target]] = [next[target], next[idx]];
+    setForm({ ...form, socialLinks: next });
   };
 
   return (
@@ -868,6 +902,144 @@ export function SettingsPage() {
                 <label className={labelCls}>SEO Description</label>
                 <input value={form.seoDescription || ''} onChange={(e) => setForm({ ...form, seoDescription: e.target.value })} className={inputCls} />
               </div>
+            </div>
+          </section>
+        </div>
+      )}
+
+      {/* TAB: SOCIAL LINKS */}
+      {tab === 'social' && (
+        <div className="space-y-6">
+          <section className="space-y-5 border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-hairline)] pb-3">
+              <div>
+                <h2 className="font-heading text-lg font-semibold">Social Media &amp; Coding Profiles</h2>
+                <p className="mt-0.5 text-xs text-[var(--text-secondary)]">
+                  Add GitHub, LinkedIn, LeetCode, HackerRank, CodeChef, X, Instagram, YouTube, or any custom link. Buttons automatically display in your Hero, Contact, and Footer with matching icons.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => addSocialLink('')}
+                className="inline-flex items-center gap-1.5 bg-[var(--accent)] px-3.5 py-2 font-mono-meta text-[10px] font-medium uppercase tracking-[0.14em] text-[var(--accent-ink)]"
+              >
+                <Plus className="h-3.5 w-3.5" /> Add Custom Link
+              </button>
+            </div>
+
+            {/* Quick-add preset buttons */}
+            <div>
+              <p className={labelCls}>Quick Add Platform</p>
+              <div className="mt-2.5 flex flex-wrap gap-2">
+                {SOCIAL_PRESETS.map((preset) => (
+                  <button
+                    key={preset.label}
+                    type="button"
+                    onClick={() => addSocialLink(preset.label)}
+                    className="inline-flex items-center gap-1.5 border border-[var(--border-hairline)] bg-[var(--bg-paper)] px-3 py-1.5 font-mono-meta text-[10px] uppercase tracking-[0.14em] text-[var(--text-primary)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent)]"
+                  >
+                    {renderSocialIcon(preset.label, '', 'h-3.5 w-3.5')}
+                    <span>+ {preset.label}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Legacy primary fields kept synced */}
+            <div className="grid gap-4 border-t border-[var(--border-hairline)] pt-5 sm:grid-cols-2">
+              <div>
+                <label className={labelCls}>Primary GitHub URL</label>
+                <input
+                  type="url"
+                  value={form.githubUrl || ''}
+                  onChange={(e) => setForm({ ...form, githubUrl: e.target.value })}
+                  placeholder="https://github.com/username"
+                  className={inputCls}
+                />
+              </div>
+              <div>
+                <label className={labelCls}>Primary LinkedIn URL</label>
+                <input
+                  type="url"
+                  value={form.linkedinUrl || ''}
+                  onChange={(e) => setForm({ ...form, linkedinUrl: e.target.value })}
+                  placeholder="https://linkedin.com/in/username"
+                  className={inputCls}
+                />
+              </div>
+            </div>
+
+            {/* Dynamic links list */}
+            <div className="space-y-3 border-t border-[var(--border-hairline)] pt-5">
+              <p className={labelCls}>Additional Profile Links ({(form.socialLinks || []).length})</p>
+              {(form.socialLinks || []).length === 0 ? (
+                <p className="border border-dashed border-[var(--border-strong)] bg-[var(--bg-paper)] px-4 py-6 text-center text-xs text-[var(--text-secondary)]">
+                  No extra links added yet. Click any platform above (like <strong>+ LeetCode</strong>) to add it, then click <strong>Save Changes</strong>.
+                </p>
+              ) : (
+                (form.socialLinks || []).map((link, idx) => {
+                  const preset = SOCIAL_PRESETS.find(
+                    (p) => p.label.toLowerCase() === (link.label || '').toLowerCase()
+                  );
+                  return (
+                    <div
+                      key={idx}
+                      className="grid gap-3 border border-[var(--border-hairline)] bg-[var(--bg-paper)] p-3 sm:grid-cols-12 sm:items-center"
+                    >
+                      <div className="flex items-center gap-2 sm:col-span-4">
+                        <span className="flex h-9 w-9 shrink-0 items-center justify-center border border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--accent)]">
+                          {renderSocialIcon(link.label, link.url, 'h-4 w-4')}
+                        </span>
+                        <input
+                          value={link.label || ''}
+                          onChange={(e) => updateSocialLink(idx, 'label', e.target.value)}
+                          placeholder="Label (e.g. LeetCode)"
+                          className="w-full border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 py-2 text-xs text-[var(--text-primary)] focus:border-[var(--accent)] focus:outline-none"
+                        />
+                      </div>
+                      <input
+                        value={link.url || ''}
+                        onChange={(e) => updateSocialLink(idx, 'url', e.target.value)}
+                        placeholder={preset?.placeholder || 'https://example.com/your-profile'}
+                        className="border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 py-2 text-xs text-[var(--text-primary)] focus:border-[var(--accent)] focus:outline-none sm:col-span-6"
+                      />
+                      <div className="flex items-center justify-end gap-1 sm:col-span-2">
+                        <button
+                          type="button"
+                          disabled={idx === 0}
+                          onClick={() => moveSocialLink(idx, -1)}
+                          className="border border-[var(--border-hairline)] p-1.5 text-[var(--text-secondary)] hover:border-[var(--accent)] disabled:opacity-30"
+                          aria-label="Move link up"
+                        >
+                          <ArrowUp className="h-3.5 w-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          disabled={idx === (form.socialLinks || []).length - 1}
+                          onClick={() => moveSocialLink(idx, 1)}
+                          className="border border-[var(--border-hairline)] p-1.5 text-[var(--text-secondary)] hover:border-[var(--accent)] disabled:opacity-30"
+                          aria-label="Move link down"
+                        >
+                          <ArrowDown className="h-3.5 w-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setForm({
+                              ...form,
+                              socialLinks: form.socialLinks.filter((_, i) => i !== idx),
+                            })
+                          }
+                          className="border border-[var(--border-hairline)] p-1.5 text-red-400 hover:border-red-400"
+                          aria-label="Remove social link"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })
+              )}
             </div>
           </section>
         </div>

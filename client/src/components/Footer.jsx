@@ -1,14 +1,13 @@
 import { ArrowUpRight } from 'lucide-react';
 import { usePortfolio } from '../context/PortfolioContext.jsx';
-import { safeExternalUrl } from '../utils/formatters.js';
+import { getAllSocialLinks } from '../utils/socialLinks.jsx';
 
 export function Footer() {
   const { settings } = usePortfolio();
   const fullName = settings?.fullName || 'Peethani Mounika';
   const email = settings?.email || 'mounika120613@gmail.com';
   const location = settings?.location || 'Hyderabad, Telangana, India';
-  const github = safeExternalUrl(settings?.githubUrl);
-  const linkedin = safeExternalUrl(settings?.linkedinUrl);
+  const socialLinks = getAllSocialLinks(settings);
   const tagline = settings?.copy?.footerTagline || 'Crafted dynamically with Graphite & Electric Lime.';
   const year = new Date().getFullYear();
 
@@ -43,26 +42,19 @@ export function Footer() {
                 <li><a href="/#contact" className="hover:text-[var(--accent)] transition-colors">08 / Contact</a></li>
               </ul>
             </div>
-            {(github || linkedin) && (
+            {socialLinks.length > 0 && (
               <div>
                 <p className="font-mono-meta text-[10px] uppercase tracking-[0.22em] text-[var(--text-secondary)]">
                   Social
                 </p>
                 <ul className="mt-4 space-y-2 font-mono-meta text-xs text-[var(--text-secondary)]">
-                  {github && (
-                    <li>
-                      <a href={github} target="_blank" rel="noopener noreferrer" className="hover:text-[var(--accent)] transition-colors">
-                        GitHub
+                  {socialLinks.map((link) => (
+                    <li key={link.url}>
+                      <a href={link.url} target="_blank" rel="noopener noreferrer" className="hover:text-[var(--accent)] transition-colors">
+                        {link.label}
                       </a>
                     </li>
-                  )}
-                  {linkedin && (
-                    <li>
-                      <a href={linkedin} target="_blank" rel="noopener noreferrer" className="hover:text-[var(--accent)] transition-colors">
-                        LinkedIn
-                      </a>
-                    </li>
-                  )}
+                  ))}
                 </ul>
               </div>
             )}

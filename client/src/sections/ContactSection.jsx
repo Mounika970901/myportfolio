@@ -1,9 +1,9 @@
 import { useState } from 'react';
-import { ArrowUpRight, CheckCircle2, Github, Linkedin, Loader2, Mail, MapPin, Phone } from 'lucide-react';
+import { ArrowUpRight, CheckCircle2, Loader2, Mail, MapPin, Phone } from 'lucide-react';
 import { usePortfolio } from '../context/PortfolioContext.jsx';
 import { api, getApiErrorMessage } from '../services/api.js';
 import { Hairline, Reveal, SectionIndex } from '../components/MotionPrimitives.jsx';
-import { safeExternalUrl } from '../utils/formatters.js';
+import { getAllSocialLinks, renderSocialIcon } from '../utils/socialLinks.jsx';
 
 export function ContactSection() {
   const { settings } = usePortfolio();
@@ -15,8 +15,7 @@ export function ContactSection() {
   const email = settings?.email || 'mounika120613@gmail.com';
   const phone = settings?.phone || '9100999616';
   const location = settings?.location || 'Hyderabad, Telangana, India';
-  const githubUrl = safeExternalUrl(settings?.githubUrl);
-  const linkedinUrl = safeExternalUrl(settings?.linkedinUrl);
+  const socialLinks = getAllSocialLinks(settings);
   const headingLines = (copy.contactHeading || "LET'S BUILD\nSOMETHING\nMEANINGFUL.").split('\n');
 
   const handleChange = (e) => {
@@ -111,28 +110,19 @@ export function ContactSection() {
                 </div>
               </dl>
 
-              {(githubUrl || linkedinUrl) && (
-                <div className="mt-8 flex flex-wrap gap-6 border-t border-[var(--border-hairline)] pt-6">
-                  {githubUrl && (
+              {socialLinks.length > 0 && (
+                <div className="mt-8 flex flex-wrap gap-x-6 gap-y-3 border-t border-[var(--border-hairline)] pt-6">
+                  {socialLinks.map((link) => (
                     <a
-                      href={githubUrl}
+                      key={link.url}
+                      href={link.url}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="editorial-link font-mono-meta text-xs uppercase tracking-[0.16em] text-[var(--text-primary)] hover:text-[var(--accent)]"
                     >
-                      <Github className="h-4 w-4" /> GitHub
+                      {renderSocialIcon(link.label, link.url, 'h-4 w-4')} {link.label}
                     </a>
-                  )}
-                  {linkedinUrl && (
-                    <a
-                      href={linkedinUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="editorial-link font-mono-meta text-xs uppercase tracking-[0.16em] text-[var(--text-primary)] hover:text-[var(--accent)]"
-                    >
-                      <Linkedin className="h-4 w-4" /> LinkedIn
-                    </a>
-                  )}
+                  ))}
                 </div>
               )}
             </Reveal>
