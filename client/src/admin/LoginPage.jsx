@@ -148,10 +148,6 @@ export function LoginPage() {
             )}
           </button>
         </form>
-
-        <p className="mt-6 border-t border-[var(--border-hairline)] pt-4 font-mono-meta text-[10px] leading-relaxed text-[var(--text-secondary)]">
-          Protected by HTTP-only session cookies, CSRF validation, and backend rate limiting (5 failed attempts / 15 min).
-        </p>
       </div>
 
       <p className="mx-auto text-center font-mono-meta text-[10px] uppercase tracking-[0.2em] text-[var(--text-secondary)]">
